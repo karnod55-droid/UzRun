@@ -48,7 +48,7 @@ public class Game {
     public int goalDistance() { return 300 + level * 40; }
     public int goalCoins() { return 10 + level; }
     public float speed() {
-        float s = 7f + level * 0.45f + difficulty * 1.5f + Math.min(distance / 250f, 4f);
+        float s = 7f + Math.min(level, 15) * 0.45f + difficulty * 1.5f + Math.min(distance / 250f, 4f);
         return power[SPEED] > 0 ? s * 1.6f : s;
     }
     /** How far ahead the player is warned: about 2.6, 2.0 or 1.5 seconds. */

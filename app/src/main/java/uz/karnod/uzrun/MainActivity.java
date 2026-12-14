@@ -36,6 +36,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("uzrun", MODE_PRIVATE);
         speaker = new Speaker(this);
+        sound.init(this);
         applySettings();
         mainMenu();
         speaker.add(t("Ichki skrin rider ishlashi uchun TolkBekni o'chirishni tavsiya qilamiz. Tugmani bir marta bossangiz o'qiydi, ikki marta bossangiz ochadi.",
@@ -112,7 +113,9 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
 
     private void levels() {
         screen(t("Ko'chani tanlang", "Выберите улицу"), this::mainMenu);
+        label(t("O'zbekiston ko'chalari", "Улицы Узбекистана"), 22);
         for (int i = 0; i < Texts.LEVELS; i++) {
+            if (i == Texts.UZ_LEVELS) label(t("Dunyo ko'chalari", "Улицы мира"), 22);
             final int n = i;
             boolean open = i < num("open", 1);
             button((i + 1) + ". " + Texts.street(i) + (open ? "" : t(", yopiq", ", закрыто")), () -> {
@@ -200,7 +203,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         button(t("O'zbekcha ovoz sintezatori", "Синтезатор для узбекского"), () -> engines("uz"));
         button(t("Ruscha ovoz sintezatori", "Синтезатор для русского"), () -> engines("ru"));
         option(t("Ovoz tezligi", "Скорость речи"), "rate", 2, new String[]{"1", "2", "3", "4", "5", "6"}, this::settings);
-        option(t("Musiqa", "Музыка"), "music", 2, volume, this::settings);
+        option(t("Ko'cha shovqini va musiqa", "Шум улицы и музыка"), "music", 2, volume, this::settings);
         option(t("Effektlar", "Эффекты"), "fx", 3, volume, this::settings);
         option(t("Tebranish", "Вибрация"), "vibro", 1, onOff, this::settings);
         option(t("Ogohlantirish", "Предупреждения"), "warn", 2,
@@ -389,5 +392,5 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         if (view != null && !paused) pause();
     }
 
-    @Override protected void onDestroy() { speaker.shutdown(); super.onDestroy(); }
+    @Override protected void onDestroy() { speaker.shutdown(); sound.release(); super.onDestroy(); }
 }
