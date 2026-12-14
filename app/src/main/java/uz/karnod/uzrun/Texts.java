@@ -7,20 +7,15 @@ public class Texts {
 
     private static final String[][] STREETS = {
         {"Toshkent, Sayilgoh ko'chasi", "Ташкент, улица Сайилгох"},
-        {"Toshkent, Navoiy ko'chasi", "Ташкент, улица Навои"},
-        {"Toshkent, Amir Temur shoh ko'chasi", "Ташкент, проспект Амира Темура"},
-        {"Chilonzor, Bunyodkor shoh ko'chasi", "Чиланзар, проспект Бунёдкор"},
-        {"Farg'ona, Al-Farg'oniy ko'chasi", "Фергана, улица Аль-Фергани"},
-        {"Andijon, Bobur shoh ko'chasi", "Андижан, проспект Бабура"},
-        {"Namangan, Bobur maydoni", "Наманган, площадь Бабура"},
-        {"Samarqand, Universitet xiyoboni", "Самарканд, Университетский бульвар"},
-        {"Samarqand, Registon", "Самарканд, Регистан"},
+        {"Toshkent, Amir Temur xiyoboni", "Ташкент, сквер Амира Темура"},
+        {"Toshkent, Chorsu bozori", "Ташкент, базар Чорсу"},
         {"Shahrisabz, Oqsaroy", "Шахрисабз, Аксарай"},
-        {"Termiz, At-Termiziy ko'chasi", "Термез, улица Ат-Термизи"},
         {"Buxoro, Labi Hovuz", "Бухара, Ляби-Хауз"},
-        {"Nukus markazi", "Центр Нукуса"},
+        {"Buxoro, Ark qal'asi", "Бухара, крепость Арк"},
         {"Xiva, Ichan Qal'a", "Хива, Ичан-Кала"},
-        {"Toshkent, tungi yakuniy poyga", "Ташкент, ночной финал"},
+        {"Samarqand, Go'ri Amir", "Самарканд, Гур-Эмир"},
+        {"Samarqand, Registon", "Самарканд, Регистан"},
+        {"Toshkent teleminorasi, tungi poyga", "Ташкентская телебашня, ночной забег"},
         {"Moskva, Arbat ko'chasi", "Москва, улица Арбат"},
         {"Istanbul, Istiqlol ko'chasi", "Стамбул, улица Истикляль"},
         {"Dubay, Shayx Zoyid yo'li", "Дубай, шоссе шейха Зайда"},
@@ -36,19 +31,14 @@ public class Texts {
     // question uz, question ru, then three answers as uz|ru; the first answer is correct.
     private static final String[][] QUIZ = {
         {"Sayilgoh ko'chasini xalq nima deb ataydi?", "Как в народе называют улицу Сайилгох?", "Brodvey|Бродвей", "Arbat|Арбат", "Chorsu|Чорсу"},
-        {"Alisher Navoiy kim bo'lgan?", "Кем был Алишер Навои?", "Shoir|Поэт", "Dengizchi|Мореплаватель", "Rassom|Художник"},
-        {"Amir Temur qaysi shahar yaqinida tug'ilgan?", "Близ какого города родился Амир Темур?", "Shahrisabz|Шахрисабз", "Xiva|Хива", "Nukus|Нукус"},
-        {"Chilonzor qaysi shaharning tumani?", "Районом какого города является Чиланзар?", "Toshkent|Ташкента", "Samarqand|Самарканда", "Buxoro|Бухары"},
-        {"Al-Farg'oniy qaysi fan bilan mashhur?", "Какой наукой прославился Аль-Фергани?", "Astronomiya|Астрономией", "Botanika|Ботаникой", "Kimyo|Химией"},
-        {"Bobur qayerda tug'ilgan?", "Где родился Бабур?", "Andijon|В Андижане", "Termiz|В Термезе", "Urganch|В Ургенче"},
-        {"Namangan qaysi vodiyda?", "В какой долине находится Наманган?", "Farg'ona vodiysi|В Ферганской", "Zarafshon vodiysi|В Зарафшанской", "Surxon vohasi|В Сурхандарьинской"},
-        {"Samarqanddan o'tadigan daryo vodiysi qaysi?", "В долине какой реки стоит Самарканд?", "Zarafshon|Зарафшан", "Sirdaryo|Сырдарья", "Chirchiq|Чирчик"},
-        {"Registonda nechta madrasa bor?", "Сколько медресе на площади Регистан?", "Uchta|Три", "Beshta|Пять", "Yettita|Семь"},
+        {"Xiyobon markazida kimning haykali bor?", "Чей памятник стоит в центре сквера?", "Amir Temur|Амиру Темуру", "Navoiy|Навои", "Bobur|Бабуру"},
+        {"Chorsu nimasi bilan mashhur?", "Чем знаменит Чорсу?", "Qadimiy bozor|Старинным базаром", "Dengiz porti|Морским портом", "Vulqon|Вулканом"},
         {"Oqsaroyni kim qurdirgan?", "Кто велел построить Аксарай?", "Amir Temur|Амир Темур", "Navoiy|Навои", "Al-Xorazmiy|Аль-Хорезми"},
-        {"Termiz qaysi daryo bo'yida?", "На какой реке стоит Термез?", "Amudaryo|Амударья", "Sirdaryo|Сырдарья", "Zarafshon|Зарафшан"},
         {"Labi Hovuz nomi nimani bildiradi?", "Что означает название Ляби-Хауз?", "Hovuz bo'yi|У водоёма", "Tog' etagi|У подножия горы", "Bozor yoni|У базара"},
-        {"Nukus qaysi respublikaning poytaxti?", "Столицей какой республики является Нукус?", "Qoraqalpog'iston|Каракалпакстана", "Tojikiston|Таджикистана", "Qozog'iston|Казахстана"},
+        {"Buxoro Arki nima?", "Что такое бухарский Арк?", "Qadimiy qal'a|Древняя крепость", "Stadion|Стадион", "Vokzal|Вокзал"},
         {"Ichan Qal'a qaysi shaharda?", "В каком городе находится Ичан-Кала?", "Xiva|В Хиве", "Qo'qon|В Коканде", "Jizzax|В Джизаке"},
+        {"Go'ri Amirda kim dafn etilgan?", "Кто похоронен в Гур-Эмире?", "Amir Temur|Амир Темур", "Ibn Sino|Ибн Сина", "Navoiy|Навои"},
+        {"Registonda nechta madrasa bor?", "Сколько медресе на площади Регистан?", "Uchta|Три", "Beshta|Пять", "Yettita|Семь"},
         {"O'zbekiston poytaxti qaysi?", "Какой город — столица Узбекистана?", "Toshkent|Ташкент", "Samarqand|Самарканд", "Buxoro|Бухара"},
         {"Moskva qaysi davlatning poytaxti?", "Столицей какой страны является Москва?", "Rossiya|России", "Belarus|Беларуси", "Qozog'iston|Казахстана"},
         {"Istanbul qaysi bo'g'oz bo'yida?", "На каком проливе стоит Стамбул?", "Bosfor|Босфор", "Gibraltar|Гибралтар", "La-Mansh|Ла-Манш"},
@@ -62,7 +52,7 @@ public class Texts {
         {"Tokio qaysi davlatning poytaxti?", "Столицей какой страны является Токио?", "Yaponiya|Японии", "Xitoy|Китая", "Tailand|Таиланда"}
     };
 
-    public static final int LEVELS = 25, UZ_LEVELS = 15;
+    public static final int LEVELS = 20, UZ_LEVELS = 10;
     public static String street(int i) { return t(STREETS[i][0], STREETS[i][1]); }
     public static String question(int i) { return t(QUIZ[i][0], QUIZ[i][1]); }
     public static String answer(int level, int n) {

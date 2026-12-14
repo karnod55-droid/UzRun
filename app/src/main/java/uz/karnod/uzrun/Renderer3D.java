@@ -167,7 +167,7 @@ public class Renderer3D implements GLSurfaceView.Renderer {
 
     @Override public void onDrawFrame(GL10 gl) {
         Scene s = scene;
-        boolean night = s != null && (s.level == 14 || s.level == 23 || s.level == 24);
+        boolean night = s != null && night(s);
         int skyColor = s != null && s.contrast ? 0x000000 : night ? 0x1b1446 : 0x8fd0ff;
         sky[0] = (skyColor >> 16 & 255) / 255f; sky[1] = (skyColor >> 8 & 255) / 255f; sky[2] = (skyColor & 255) / 255f;
         GLES20.glClearColor(sky[0], sky[1], sky[2], 1);
@@ -243,12 +243,18 @@ public class Renderer3D implements GLSurfaceView.Renderer {
                 pole(0xe0b080, x + 3.6f, 5, z, 0.9f, 10);
             }
         }
-        if (s.level == 20) spike(0x8d6e63, -6, 9, -48, 9, 18);           // Paris tower
-        if (s.level == 17) box(0xb0bec5, 7, 11, -50, 2.2f, 22, 2.2f);    // Dubai skyscraper
+        if (s.level == 9) {                                              // Tashkent TV tower
+            spike(0x90a4ae, 8, 4, -46, 6, 8);
+            pole(0xcfd8dc, 8, 12, -46, 0.9f, 18);
+            pole(0xffc400, 8, 14, -46, 2.6f, 1.2f);
+            pole(0xff5533, 8, 23, -46, 0.3f, 5);
+        }
+        if (s.level == 15) spike(0x8d6e63, -6, 9, -48, 9, 18);           // Paris tower
+        if (s.level == 12) box(0xb0bec5, 7, 11, -50, 2.2f, 22, 2.2f);    // Dubai skyscraper
         ball(night(s) ? 0xeeeeee : 0xfff176, -12, 17, -48, 3, 3, 3);    // sun or moon
     }
 
-    private static boolean night(Scene s) { return s.level == 14 || s.level == 23 || s.level == 24; }
+    private static boolean night(Scene s) { return s.level == 9 || s.level >= 17; }
 
     private void item(int type, float x, float z, Scene s) {
         float spin = s.time * 160;

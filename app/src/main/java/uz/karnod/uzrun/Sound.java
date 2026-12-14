@@ -95,10 +95,10 @@ public class Sound {
     public void step() { if (!play("step", 0, fx)) tone(0, fx, 60, 110, 90, 110, 90); }
 
     private static final String[] PLACES = {"traffic", "water", "crowd"};
-    private static final int[] CROWD = {0, 8, 13, 15, 16, 19, 24};
+    private static final int[] CROWD = {0, 2, 6, 8, 10, 11, 14, 19};
 
     private static int place(int level) {
-        if (level == 11) return 1;
+        if (level == 4) return 1;
         for (int n : CROWD) if (n == level) return 2;
         return 0;
     }

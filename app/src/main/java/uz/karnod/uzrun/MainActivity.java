@@ -16,6 +16,7 @@ import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
@@ -28,6 +29,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
     private Game game;
     private GameView view;
     private Runnable back;
+    private long backAt;
     private ReaderLayout reader;
     private String shown = "";
     private int player, level, stepCount;
@@ -94,6 +96,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
     private void label(String text, int size) {
         TextView v = new TextView(this);
         v.setText(text); v.setTextSize(size); v.setTextColor(0xffffffff); v.setPadding(8, 8, 8, 24);
+        v.setShadowLayer(8, 0, 2, 0xff000000);
         list.addView(v);
         reader.register(v);
     }
@@ -115,22 +118,36 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
     }
 
     /** Decoration only, so the screen reader does not stop on it. */
-    private void picture(String path) {
+    private ImageView picture(String path, ImageView.ScaleType scale) {
+        ImageView v = new ImageView(this);
         try (InputStream in = getAssets().open(path)) {
-            ImageView v = new ImageView(this);
             v.setImageBitmap(BitmapFactory.decodeStream(in));
-            v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            list.addView(v, new LinearLayout.LayoutParams(-1, (int) (180 * getResources().getDisplayMetrics().density)));
         } catch (IOException ignored) {
             // The menu works without the picture.
         }
+        v.setScaleType(scale);
+        v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        return v;
+    }
+
+    private void heroes() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (String name : new String[]{"img/hero_front.png", "img/guard_front.png"})
+            row.addView(picture(name, ImageView.ScaleType.FIT_CENTER), new LinearLayout.LayoutParams(0, -1, 1));
+        list.addView(row, new LinearLayout.LayoutParams(-1, (int) (210 * getResources().getDisplayMetrics().density)));
     }
 
     private void mainMenu() {
         screen("UzRun", null);
-        picture("img/hero_front.png");
+        heroes();
+        if (num("contrast", 0) == 0) {
+            ScrollView scroll = (ScrollView) list.getParent();
+            scroll.setBackgroundColor(0x33000000);
+            reader.addView(picture("img/menu_bg.jpg", ImageView.ScaleType.CENTER_CROP), 0);
+        }
         button(t("Darajalar", "Уровни"), this::levels);
-        button(t("Ikki o'yinchi", "Два игрока"), () -> { duel = true; player = 0; startLevel(num("open", 1) - 1); });
+        button(t("Ikki o'yinchi", "Два игрока"), () -> { duel = true; player = 0; startLevel(Math.min(num("open", 1), Texts.LEVELS) - 1); });
         button(t("Qahramonlar do'koni", "Магазин героев"), this::shop);
         button(t("Kunlik topshiriqlar va rekord", "Задания дня и рекорд"), this::tasks);
         button(t("Tovushlarni o'rganish", "Изучить звуки"), this::learn);
@@ -410,7 +427,19 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         }
     }
 
+    /** In menus one press only says what will happen; a second press does it. */
     @Override public void onBackPressed() {
+        if (view != null && !paused && game != null) { pause(); return; }
+        long now = System.currentTimeMillis();
+        if (now - backAt > 3000) {
+            backAt = now;
+            String hint = back != null ? t("Orqaga qaytish uchun yana bir marta bosing", "Нажмите ещё раз, чтобы вернуться")
+                    : t("O'yindan chiqish uchun yana bir marta bosing", "Нажмите ещё раз, чтобы выйти из игры");
+            speaker.say(hint);
+            Toast.makeText(this, hint, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        backAt = 0;
         if (back != null) back.run(); else super.onBackPressed();
     }
 

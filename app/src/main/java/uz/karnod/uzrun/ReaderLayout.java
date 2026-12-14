@@ -13,6 +13,7 @@ import java.util.List;
  * left or up for the previous one, tap to read, double tap anywhere to open.
  */
 public class ReaderLayout extends FrameLayout {
+    private static final int DOUBLE_TAP = 400;
     public interface Focus { void focused(int index, View view); void open(View view); }
 
     private final List<View> items = new ArrayList<>();
@@ -22,6 +23,7 @@ public class ReaderLayout extends FrameLayout {
     private final float slop;
     private float x0, y0;
     private long lastTap;
+    private Runnable pendingRead;
     public int index = -1;
 
     public ReaderLayout(Context c, ScrollView scroll, boolean active, Focus focus) {
@@ -50,19 +52,41 @@ public class ReaderLayout extends FrameLayout {
         float dx = e.getRawX() - x0, dy = e.getRawY() - y0;
         if (Math.max(Math.abs(dx), Math.abs(dy)) > slop) {
             boolean next = Math.abs(dx) > Math.abs(dy) ? dx > 0 : dy > 0;
+            cancelRead();
             lastTap = 0;
             select(index < 0 ? 0 : Math.max(0, Math.min(items.size() - 1, index + (next ? 1 : -1))));
             return true;
         }
         long now = e.getEventTime();
-        if (now - lastTap < 500 && index >= 0) { lastTap = 0; focus.open(items.get(index)); return true; }
+        if (now - lastTap < DOUBLE_TAP && index >= 0) {
+            cancelRead();           // the first tap must not move the selection
+            lastTap = 0;
+            focus.open(items.get(index));
+            return true;
+        }
         lastTap = now;
+        final float y = y0;
+        cancelRead();
+        // Wait to see whether this is the first half of a double tap.
+        pendingRead = () -> readAt(y);
+        postDelayed(pendingRead, DOUBLE_TAP);
+        return true;
+    }
+
+    private void cancelRead() {
+        if (pendingRead != null) removeCallbacks(pendingRead);
+        pendingRead = null;
+    }
+
+    private void readAt(float y) {
+        pendingRead = null;
         int[] at = new int[2];
         for (int i = 0; i < items.size(); i++) {
             View v = items.get(i);
             v.getLocationOnScreen(at);
-            if (y0 >= at[1] && y0 <= at[1] + v.getHeight()) { select(i); break; }
+            if (y >= at[1] && y <= at[1] + v.getHeight()) { select(i); break; }
         }
-        return true;
     }
+
+    @Override protected void onDetachedFromWindow() { cancelRead(); super.onDetachedFromWindow(); }
 }
