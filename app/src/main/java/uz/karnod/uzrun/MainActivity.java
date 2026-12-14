@@ -24,8 +24,8 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
     private Game game;
     private GameView view;
     private Runnable back;
-    private Button armed;
-    private long armedAt;
+    private ReaderLayout reader;
+    private String shown = "";
     private int player, level, stepCount;
     private final int[] results = new int[2];
     private boolean duel, paused;
@@ -39,8 +39,8 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         sound.init(this);
         applySettings();
         mainMenu();
-        speaker.add(t("Ichki skrin rider ishlashi uchun TolkBekni o'chirishni tavsiya qilamiz. Tugmani bir marta bossangiz o'qiydi, ikki marta bossangiz ochadi.",
-                "Для работы встроенного экранного диктора рекомендуем выключить TalkBack. Одно нажатие читает кнопку, двойное открывает."));
+        speaker.add(t("Ichki skrin rider ishlashi uchun TolkBekni o'chirishni tavsiya qilamiz. O'ngga yoki chapga suring: keyingi yoki oldingi tugma. Ikki marta bosing: ochish.",
+                "Для работы встроенного экранного диктора рекомендуем выключить TalkBack. Смахните вправо или влево: следующая или предыдущая кнопка. Двойное нажатие открывает."));
     }
 
     private int num(String key, int def) { return prefs.getInt(key, def); }
@@ -58,7 +58,10 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
 
     private void screen(String title, Runnable goBack) {
         sound.stopMusic();
-        view = null; game = null; armed = null;
+        view = null; game = null;
+        // Redrawing the same screen keeps the reader on the same item.
+        int keep = title.equals(shown) && reader != null ? reader.index : -1;
+        shown = title;
         back = goBack;
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
@@ -67,9 +70,20 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         scroll.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 num("contrast", 0) == 1 ? new int[]{0xff000000, 0xff000000} : new int[]{0xff1e88e5, 0xff0d3b66}));
         scroll.addView(list);
-        setContentView(scroll);
+        reader = new ReaderLayout(this, scroll, speaker.enabled, new ReaderLayout.Focus() {
+            private View lit;
+            public void focused(int index, View v) {
+                if (lit != null) lit.setAlpha(1f);
+                if (lit != null) lit.setScaleX(1f);
+                lit = v; v.setAlpha(0.65f); v.setScaleX(1.04f);
+                speaker.say(((TextView) v).getText().toString());
+            }
+            public void open(View v) { v.performClick(); }
+        });
+        setContentView(reader);
         label(title, 28);
-        speaker.say(title);
+        if (keep < 0) speaker.say(title);
+        else reader.index = keep;
         if (goBack != null) button(t("Orqaga", "Назад"), goBack);
     }
 
@@ -77,9 +91,9 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         TextView v = new TextView(this);
         v.setText(text); v.setTextSize(size); v.setTextColor(0xffffffff); v.setPadding(8, 8, 8, 24);
         list.addView(v);
+        reader.register(v);
     }
 
-    /** With the built-in reader on: one tap reads, a second tap activates. */
     private void button(String text, Runnable action) {
         Button b = new Button(this);
         b.setText(text); b.setTextSize(20); b.setAllCaps(false);
@@ -91,12 +105,9 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         b.setPadding(24, 32, 24, 32);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
         lp.setMargins(0, 10, 0, 10);
-        b.setOnClickListener(v -> {
-            long now = System.currentTimeMillis();
-            if (!speaker.enabled || (armed == b && now - armedAt < 1500)) { armed = null; action.run(); }
-            else { armed = b; armedAt = now; speaker.say(text); }
-        });
+        b.setOnClickListener(v -> action.run());
         list.addView(b, lp);
+        reader.register(b);
     }
 
     private void mainMenu() {
@@ -176,8 +187,8 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
 
     private void help() {
         screen(t("Qanday o'ynaladi", "Как играть"), this::mainMenu);
-        String text = t("Chapga yoki o'ngga suring: yo'lakni almashtirish. Tepaga suring: sakrash. Pastga suring: engashish. Ikki barmoq bilan bosing: pauza. Bosib turing: oxirgi xabarni takrorlash. Bir marta bosing: jon, tanga va masofa. Quloqchin taqing.",
-                "Смахните влево или вправо: сменить дорожку. Вверх: прыжок. Вниз: пригнуться. Нажатие двумя пальцами: пауза. Долгое нажатие: повторить сообщение. Одно нажатие: жизни, монеты и расстояние. Наденьте наушники.");
+        String text = t("Menyuda o'ngga yoki chapga suring, ikki marta bosib oching. Yugurishda: Chapga yoki o'ngga suring: yo'lakni almashtirish. Tepaga suring: sakrash. Pastga suring: engashish. Ikki barmoq bilan bosing: pauza. Bosib turing: oxirgi xabarni takrorlash. Bir marta bosing: jon, tanga va masofa. Quloqchin taqing.",
+                "В меню смахивайте вправо или влево и открывайте двойным нажатием. Во время бега: смахните влево или вправо: сменить дорожку. Вверх: прыжок. Вниз: пригнуться. Нажатие двумя пальцами: пауза. Долгое нажатие: повторить сообщение. Одно нажатие: жизни, монеты и расстояние. Наденьте наушники.");
         button(text, () -> speaker.say(text));
     }
 
