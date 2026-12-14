@@ -1,8 +1,14 @@
 package uz.karnod.uzrun;
 
+import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.opengl.GLES20;
+import android.opengl.GLUtils;
 import android.opengl.GLSurfaceView;
 import android.opengl.Matrix;
+import java.io.IOException;
+import java.io.InputStream;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.FloatBuffer;
@@ -23,6 +29,22 @@ public class Renderer3D implements GLSurfaceView.Renderer {
             "precision mediump float; uniform vec4 uColor; uniform vec3 uSky; varying float vLight; varying float vFog;"
             + "void main(){ gl_FragColor = vec4(mix(uColor.rgb * vLight, uSky, vFog), uColor.a); }";
 
+    // Characters are pictures standing in the 3D street.
+    private static final String SPRITE_VERTEX =
+            "uniform mat4 uMVP; attribute vec2 aPos; attribute vec2 aUv; varying vec2 vUv;"
+            + "void main(){ vUv = aUv; gl_Position = uMVP * vec4(aPos, 0.0, 1.0); }";
+    private static final String SPRITE_FRAGMENT =
+            "precision mediump float; uniform sampler2D uTex; varying vec2 vUv;"
+            + "void main(){ vec4 c = texture2D(uTex, vUv); if (c.a < 0.05) discard; gl_FragColor = c; }";
+    // x, y, u, v: a quad one unit wide and high with its bottom edge at zero.
+    private final FloatBuffer quad = buffer(new float[]{-0.5f, 0, 0, 1, 0.5f, 0, 1, 1, -0.5f, 1, 0, 0, 0.5f, 1, 1, 0});
+    private final Context context;
+    private int spriteProgram, sPos, sUv, sMVP;
+    private final int[] textures = new int[5];
+    private final float[] aspect = new float[5];
+
+    Renderer3D(Context context) { this.context = context; }
+
     private final float[] projection = new float[16], camera = new float[16], vp = new float[16];
     private final float[] model = new float[16], mvp = new float[16];
     private final float[] sky = new float[3];
@@ -40,12 +62,65 @@ public class Renderer3D implements GLSurfaceView.Renderer {
         uModel = GLES20.glGetUniformLocation(program, "uModel");
         uColor = GLES20.glGetUniformLocation(program, "uColor");
         uSky = GLES20.glGetUniformLocation(program, "uSky");
+        spriteProgram = GLES20.glCreateProgram();
+        GLES20.glAttachShader(spriteProgram, shader(GLES20.GL_VERTEX_SHADER, SPRITE_VERTEX));
+        GLES20.glAttachShader(spriteProgram, shader(GLES20.GL_FRAGMENT_SHADER, SPRITE_FRAGMENT));
+        GLES20.glLinkProgram(spriteProgram);
+        sPos = GLES20.glGetAttribLocation(spriteProgram, "aPos");
+        sUv = GLES20.glGetAttribLocation(spriteProgram, "aUv");
+        sMVP = GLES20.glGetUniformLocation(spriteProgram, "uMVP");
+        GLES20.glGenTextures(5, textures, 0);
+        String[] names = {"hero0", "hero1", "hero2", "hero3", "guard"};
+        for (int i = 0; i < names.length; i++) load(i, "img/" + names[i] + ".png");
         cube = buffer(Meshes.cube());
         sphere = buffer(Meshes.sphere(10, 14));
         cylinder = buffer(Meshes.cylinder(16, 1f));
         cone = buffer(Meshes.cylinder(16, 0f));
         GLES20.glEnable(GLES20.GL_DEPTH_TEST);
         GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+    }
+
+    private void load(int i, String path) {
+        try (InputStream in = context.getAssets().open(path)) {
+            Bitmap b = BitmapFactory.decodeStream(in);
+            aspect[i] = (float) b.getWidth() / b.getHeight();
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[i]);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE);
+            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE);
+            GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, b, 0);
+            b.recycle();
+        } catch (IOException e) {
+            throw new IllegalStateException("Missing picture " + path, e);
+        }
+    }
+
+    /** Mirroring the picture on every step swaps the raised leg, which reads as running. */
+    private void sprite(int i, float x, float y, float z, float height, float squash, float run) {
+        GLES20.glUseProgram(spriteProgram);
+        GLES20.glEnable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        boolean mirrored = ((int) Math.floor(run * 0.7f) & 1) == 1;
+        float bob = (float) Math.abs(Math.sin(run * 0.7f * Math.PI)) * 0.12f;
+        Matrix.setIdentityM(model, 0);
+        Matrix.translateM(model, 0, x, y + bob, z);
+        Matrix.scaleM(model, 0, height * aspect[i] * (mirrored ? -1 : 1), height * squash, 1);
+        Matrix.multiplyMM(mvp, 0, vp, 0, model, 0);
+        GLES20.glUniformMatrix4fv(sMVP, 1, false, mvp, 0);
+        GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[i]);
+        GLES20.glEnableVertexAttribArray(sPos);
+        GLES20.glEnableVertexAttribArray(sUv);
+        quad.position(0);
+        GLES20.glVertexAttribPointer(sPos, 2, GLES20.GL_FLOAT, false, 16, quad);
+        quad.position(2);
+        GLES20.glVertexAttribPointer(sUv, 2, GLES20.GL_FLOAT, false, 16, quad);
+        GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
+        GLES20.glDisable(GLES20.GL_BLEND);
+        GLES20.glBlendFunc(GLES20.GL_SRC_ALPHA, GLES20.GL_ONE_MINUS_SRC_ALPHA);
+        GLES20.glUseProgram(program);
+        GLES20.glEnableVertexAttribArray(aPos);
+        GLES20.glEnableVertexAttribArray(aNormal);
     }
 
     private static int shader(int type, String source) {
@@ -108,11 +183,10 @@ public class Renderer3D implements GLSurfaceView.Renderer {
         street(s);
         for (int i = 0; i < s.count; i++)
             item((int) s.items[i * 3], (s.items[i * 3 + 1] - 1) * 2.1f, -s.items[i * 3 + 2], s);
-        if (s.guard > 0) person(s.x + (s.x > 0.5f ? -1.4f : 1.4f), 0, 0.9f, 1f, s.distance + 1, 0x2e4a2e, 0x1b5e20);
         if (s.roof) box(0x2e9e5b, s.x, s.lift - 0.2f, -0.5f, 1.8f, 0.4f, 5f);
-        int[] shirts = {0x1976d2, 0xd32f2f, 0x7b1fa2, 0xf57c00};
         draw(cylinder, 0x000000, 1, s.x, 0.02f, 0, 0.9f, 0.01f, 0.9f, 0, 0);
-        person(s.x, s.lift, 0, s.squash, s.distance, shirts[s.skin], 0xffffff);
+        sprite(s.skin, s.x, s.lift, 0, 3.0f, s.squash, s.distance);
+        if (s.guard > 0) sprite(4, s.x + (s.x > 0.5f ? -1.5f : 1.5f), 0, 0.9f, 2.8f, 1, s.distance + 1);
         if (s.shield) {
             GLES20.glEnable(GLES20.GL_BLEND);
             draw(sphere, 0x00e5ff, 0.3f, s.x, s.lift + 1.2f * s.squash, 0, 2f, 2.8f * s.squash, 2f, 0, 0);
@@ -175,19 +249,6 @@ public class Renderer3D implements GLSurfaceView.Renderer {
     }
 
     private static boolean night(Scene s) { return s.level == 14 || s.level == 23 || s.level == 24; }
-
-    private void person(float x, float y, float z, float squash, float run, int shirt, int cap) {
-        float swing = (float) Math.sin(run * 2.2f) * 45;
-        for (int k = -1; k <= 1; k += 2) {
-            draw(cube, 0x263238, 1, x + k * 0.22f, y + 0.45f * squash, z, 0.28f, 0.9f * squash, 0.3f, swing * k, 0);
-            draw(cube, shirt, 1, x + k * 0.55f, y + 1.35f * squash, z, 0.2f, 0.8f * squash, 0.22f, -swing * k, 0);
-        }
-        box(shirt, x, y + 1.35f * squash, z, 0.85f, 0.95f * squash, 0.5f);
-        box(0x5d4037, x, y + 1.4f * squash, z + 0.34f, 0.55f, 0.6f * squash, 0.22f);
-        ball(0xf1c27d, x, y + 2.15f * squash, z, 0.62f, 0.62f, 0.62f);
-        pole(0x141414, x, y + 2.47f * squash, z, 0.55f, 0.22f);
-        box(cap, x, y + 2.47f * squash, z + 0.28f, 0.22f, 0.1f, 0.04f);
-    }
 
     private void item(int type, float x, float z, Scene s) {
         float spin = s.time * 160;

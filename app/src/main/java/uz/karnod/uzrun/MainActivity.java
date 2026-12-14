@@ -4,6 +4,7 @@ import static uz.karnod.uzrun.Texts.t;
 
 import android.app.Activity;
 import android.content.SharedPreferences;
+import android.graphics.BitmapFactory;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Vibrator;
@@ -11,9 +12,12 @@ import android.speech.tts.TextToSpeech;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 public class MainActivity extends Activity implements GameView.Controls, Game.Listener {
@@ -110,8 +114,21 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         reader.register(b);
     }
 
+    /** Decoration only, so the screen reader does not stop on it. */
+    private void picture(String path) {
+        try (InputStream in = getAssets().open(path)) {
+            ImageView v = new ImageView(this);
+            v.setImageBitmap(BitmapFactory.decodeStream(in));
+            v.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+            list.addView(v, new LinearLayout.LayoutParams(-1, (int) (180 * getResources().getDisplayMetrics().density)));
+        } catch (IOException ignored) {
+            // The menu works without the picture.
+        }
+    }
+
     private void mainMenu() {
         screen("UzRun", null);
+        picture("img/hero_front.png");
         button(t("Darajalar", "Уровни"), this::levels);
         button(t("Ikki o'yinchi", "Два игрока"), () -> { duel = true; player = 0; startLevel(num("open", 1) - 1); });
         button(t("Qahramonlar do'koni", "Магазин героев"), this::shop);
@@ -138,8 +155,8 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
 
     private void shop() {
         screen(t("Do'kon. Tangalar: ", "Магазин. Монеты: ") + num("bank", 0), this::mainMenu);
-        String[] names = {t("Jasur, ko'k ko'ylak", "Жасур, синяя рубашка"), t("Aziza, qizil ko'ylak", "Азиза, красное платье"),
-                t("Bobur, binafsha ko'ylak", "Бобур, фиолетовая рубашка"), t("Dilnoza, sariq ko'ylak", "Дильноза, оранжевое платье")};
+        String[] names = {t("Jasur, ko'k ko'ylak", "Жасур, синяя футболка"), t("Sardor, qizil ko'ylak", "Сардор, красная футболка"),
+                t("Bobur, binafsha ko'ylak", "Бобур, фиолетовая футболка"), t("Temur, sariq ko'ylak", "Темур, оранжевая футболка")};
         for (int i = 0; i < names.length; i++) {
             final int n = i, price = i * 200;
             boolean own = i == 0 || num("own" + i, 0) == 1;

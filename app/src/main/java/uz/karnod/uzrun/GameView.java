@@ -14,7 +14,7 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
         void tap(); void repeat(); void pause(); void frame(float dt);
     }
 
-    private final Renderer3D renderer = new Renderer3D();
+    private final Renderer3D renderer;
     private final GLSurfaceView surface;
     private final TextView hud;
     private final Game game;
@@ -32,6 +32,7 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
         this.game = game; this.controls = controls; this.contrast = contrast; this.skin = skin;
         float dp = c.getResources().getDisplayMetrics().density;
         swipe = dp * (sensitivity == 0 ? 70 : sensitivity == 1 ? 45 : 25);
+        renderer = new Renderer3D(c);
         surface = new GLSurfaceView(c);
         surface.setEGLContextClientVersion(2);
         surface.setRenderer(renderer);
