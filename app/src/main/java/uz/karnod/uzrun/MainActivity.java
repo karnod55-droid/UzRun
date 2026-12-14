@@ -44,16 +44,14 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         speaker = new Speaker(this);
         sound.init(this);
         applySettings();
-        mainMenu();
-        speaker.add(t("Ichki skrin rider ishlashi uchun TolkBekni o'chirishni tavsiya qilamiz. O'ngga yoki chapga suring: keyingi yoki oldingi tugma. Ikki marta bosing: ochish.",
-                "Для работы встроенного экранного диктора рекомендуем выключить TalkBack. Смахните вправо или влево: следующая или предыдущая кнопка. Двойное нажатие открывает."));
+        startMenu();
     }
 
     private int num(String key, int def) { return prefs.getInt(key, def); }
     private void put(String key, int v) { prefs.edit().putInt(key, v).apply(); }
 
     private void applySettings() {
-        Texts.lang = prefs.getString("lang", "uz");
+        Texts.lang = prefs.getString("lang", "ru");
         speaker.enabled = num("reader", 1) == 1;
         sound.fx = num("fx", 3) / 3f;
         sound.music = num("music", 2) / 3f;
@@ -138,14 +136,49 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         list.addView(row, new LinearLayout.LayoutParams(-1, (int) (210 * getResources().getDisplayMetrics().density)));
     }
 
-    private void mainMenu() {
-        screen("UzRun", null);
+    /** Street behind the menu; the contrast mode keeps a plain background. */
+    private void decorate() {
         heroes();
         if (num("contrast", 0) == 0) {
             ScrollView scroll = (ScrollView) list.getParent();
-            scroll.setBackgroundColor(0x33000000);
+            scroll.setBackgroundColor(0x44000000);
             reader.addView(picture("img/menu_bg.jpg", ImageView.ScaleType.CENTER_CROP), 0);
         }
+    }
+
+    /** First screen. It always speaks, so a blind player can choose. */
+    private void startMenu() {
+        speaker.enabled = true;
+        screen("UzRun", null);
+        decorate();
+        button(t("Oddiy o'yin", "Обычная игра"), () -> choose(false));
+        button(t("Ovozli o'yin", "Игра с голосом"), () -> choose(true));
+        button(t("Dasturchi: Карнод", "Разработчик: Карнод"), this::about);
+        label(t("Tanlash uchun tugmani ikki marta bosing.", "Чтобы выбрать, нажмите на кнопку дважды."), 18);
+        speaker.add(t("Oddiy o'yin yoki ovozli o'yinni tanlang. O'ngga suring, keyin ikki marta bosing. TolkBekni o'chirishni tavsiya qilamiz.",
+                "Выберите обычную игру или игру с голосом. Смахните вправо, затем нажмите дважды. Рекомендуем выключить TalkBack."));
+    }
+
+    private void choose(boolean voice) {
+        put("reader", voice ? 1 : 0);
+        speaker.enabled = voice;
+        mainMenu();
+    }
+
+    private void about() {
+        screen(t("Dasturchi: Карнод", "Разработчик: Карнод"), this::startMenu);
+        label("UzRun", 24);
+    }
+
+    /** Shown as well as spoken, for players without the voice. */
+    private void tell(String s) {
+        speaker.say(s);
+        if (!speaker.enabled) Toast.makeText(this, s, Toast.LENGTH_SHORT).show();
+    }
+
+    private void mainMenu() {
+        screen("UzRun", this::startMenu);
+        decorate();
         button(t("Darajalar", "Уровни"), this::levels);
         button(t("Ikki o'yinchi", "Два игрока"), () -> { duel = true; player = 0; startLevel(Math.min(num("open", 1), Texts.LEVELS) - 1); });
         button(t("Qahramonlar do'koni", "Магазин героев"), this::shop);
@@ -153,7 +186,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         button(t("Tovushlarni o'rganish", "Изучить звуки"), this::learn);
         button(t("Qanday o'ynaladi", "Как играть"), this::help);
         button(t("Sozlamalar", "Настройки"), this::settings);
-        label(t("Muallif: Карнод", "Разработчик: Карнод"), 16);
+        label(t("Dasturchi: Карнод", "Разработчик: Карнод"), 16);
     }
 
     private void levels() {
@@ -165,7 +198,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
             boolean open = i < num("open", 1);
             button((i + 1) + ". " + Texts.street(i) + (open ? "" : t(", yopiq", ", закрыто")), () -> {
                 if (n < num("open", 1)) { duel = false; startLevel(n); }
-                else speaker.say(t("Avval oldingi darajani tugating", "Сначала пройдите предыдущий уровень"));
+                else tell(t("Avval oldingi darajani tugating", "Сначала пройдите предыдущий уровень"));
             });
         }
     }
@@ -180,7 +213,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
             String state = num("skin", 0) == i ? t("tanlangan", "выбран") : own ? t("sizniki", "куплен") : price + t(" tanga", " монет");
             button(names[i] + ", " + state, () -> {
                 if (n != 0 && num("own" + n, 0) == 0) {
-                    if (num("bank", 0) < price) { speaker.say(t("Tanga yetmaydi", "Не хватает монет")); return; }
+                    if (num("bank", 0) < price) { tell(t("Tanga yetmaydi", "Не хватает монет")); return; }
                     put("bank", num("bank", 0) - price); put("own" + n, 1);
                 }
                 put("skin", n); shop();
@@ -283,7 +316,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
         // Both players of a duel get the same obstacles.
         long seed = duel ? 100 + n : System.nanoTime();
         game = new Game(n, num("diff", 0), duel, seed, this);
-        view = new GameView(this, game, this, num("contrast", 0) == 1, num("skin", 0), num("sens", 1));
+        view = new GameView(this, game, this, num("contrast", 0) == 1, num("skin", 0), num("sens", 1), !speaker.enabled);
         back = this::pause;
         setContentView(view);
         String start = (duel ? (player + 1) + t("-o'yinchi. ", "-й игрок. ") : "") + Texts.street(n) + ". "
@@ -386,7 +419,7 @@ public class MainActivity extends Activity implements GameView.Controls, Game.Li
             button(t("50 tangaga davom etish", "Продолжить за 50 монет"), () -> {
                 if (!g.revive()) return;
                 game = g;
-                view = new GameView(this, g, this, num("contrast", 0) == 1, num("skin", 0), num("sens", 1));
+                view = new GameView(this, g, this, num("contrast", 0) == 1, num("skin", 0), num("sens", 1), !speaker.enabled);
                 resumeRun();
             });
         button(t("Qayta boshlash", "Заново"), () -> { save(); startLevel(level); });

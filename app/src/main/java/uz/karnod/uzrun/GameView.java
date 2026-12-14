@@ -19,7 +19,7 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
     private final TextView hud;
     private final Game game;
     private final Controls controls;
-    private final boolean contrast;
+    private final boolean contrast, pauseButton;
     private final int skin;
     private final float swipe;
     private float x0, y0, drawLane = 1, time;
@@ -27,9 +27,10 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
     private boolean two, used, scheduled;
     public boolean running = true;
 
-    public GameView(Context c, Game game, Controls controls, boolean contrast, int skin, int sensitivity) {
+    public GameView(Context c, Game game, Controls controls, boolean contrast, int skin, int sensitivity, boolean pauseButton) {
         super(c);
         this.game = game; this.controls = controls; this.contrast = contrast; this.skin = skin;
+        this.pauseButton = pauseButton;
         float dp = c.getResources().getDisplayMetrics().density;
         swipe = dp * (sensitivity == 0 ? 70 : sensitivity == 1 ? 45 : 25);
         renderer = new Renderer3D(c);
@@ -70,6 +71,7 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
             }
             case MotionEvent.ACTION_UP:
                 if (two) controls.pause();
+                else if (!used && pauseButton && y0 < hud.getHeight()) controls.pause();
                 else if (!used) { if (e.getEventTime() - t0 > 500) controls.repeat(); else controls.tap(); }
                 break;
         }
@@ -103,7 +105,7 @@ public class GameView extends FrameLayout implements Choreographer.FrameCallback
             s.count++;
         }
         renderer.scene = s;
-        hud.setText("♥ " + game.lives + "    ● " + game.coins + "    " + (int) game.distance + " m\n" + Texts.street(game.level));
+        hud.setText((pauseButton ? "❚❚    " : "") + "♥ " + game.lives + "    ● " + game.coins + "    " + (int) game.distance + " m\n" + Texts.street(game.level));
         if (running) schedule();
     }
 }

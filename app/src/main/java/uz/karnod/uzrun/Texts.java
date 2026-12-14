@@ -2,7 +2,7 @@ package uz.karnod.uzrun;
 
 /** Every phrase in Uzbek and Russian. */
 public class Texts {
-    public static String lang = "uz";
+    public static String lang = "ru";
     public static String t(String uz, String ru) { return lang.equals("uz") ? uz : ru; }
 
     private static final String[][] STREETS = {

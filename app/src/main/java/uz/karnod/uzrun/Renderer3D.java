@@ -40,8 +40,13 @@ public class Renderer3D implements GLSurfaceView.Renderer {
     private final FloatBuffer quad = buffer(new float[]{-0.5f, 0, 0, 1, 0.5f, 0, 1, 1, -0.5f, 1, 0, 0, 0.5f, 1, 1, 0});
     private final Context context;
     private int spriteProgram, sPos, sUv, sMVP;
-    private final int[] textures = new int[5];
-    private final float[] aspect = new float[5];
+    private final int[] textures = new int[6];
+    private final float[] aspect = new float[6];
+
+    // The first ten streets have a painted view: its top colour and the colour where the road meets it.
+    private static final int[] SKY = {0x49a1e9,0x2d80dd,0x46a2e8,0x4598e7,0x85b2d4,0x3e8fd9,0xceac87,0x499be2,0x4696de,0x061029};
+    private static final int[] HAZE = {0xdcc3a5,0x949241,0xeccc9e,0xdac8af,0x648379,0xdfbc93,0xd19f6e,0xbba682,0xd0b195,0x5e5544};
+    private int loadedBg = -1;
 
     Renderer3D(Context context) { this.context = context; }
 
@@ -69,9 +74,10 @@ public class Renderer3D implements GLSurfaceView.Renderer {
         sPos = GLES20.glGetAttribLocation(spriteProgram, "aPos");
         sUv = GLES20.glGetAttribLocation(spriteProgram, "aUv");
         sMVP = GLES20.glGetUniformLocation(spriteProgram, "uMVP");
-        GLES20.glGenTextures(5, textures, 0);
+        GLES20.glGenTextures(6, textures, 0);
         String[] names = {"hero0", "hero1", "hero2", "hero3", "guard"};
         for (int i = 0; i < names.length; i++) load(i, "img/" + names[i] + ".png");
+        loadedBg = -1;
         cube = buffer(Meshes.cube());
         sphere = buffer(Meshes.sphere(10, 14));
         cylinder = buffer(Meshes.cylinder(16, 1f));
@@ -168,19 +174,22 @@ public class Renderer3D implements GLSurfaceView.Renderer {
     @Override public void onDrawFrame(GL10 gl) {
         Scene s = scene;
         boolean night = s != null && night(s);
-        int skyColor = s != null && s.contrast ? 0x000000 : night ? 0x1b1446 : 0x8fd0ff;
+        boolean painted = s != null && painted(s);
+        int skyColor = s != null && s.contrast ? 0x000000 : painted ? SKY[s.level] : night ? 0x1b1446 : 0x8fd0ff;
         sky[0] = (skyColor >> 16 & 255) / 255f; sky[1] = (skyColor >> 8 & 255) / 255f; sky[2] = (skyColor & 255) / 255f;
         GLES20.glClearColor(sky[0], sky[1], sky[2], 1);
         GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT | GLES20.GL_DEPTH_BUFFER_BIT);
         if (s == null) return;
         GLES20.glUseProgram(program);
-        GLES20.glUniform3f(uSky, sky[0], sky[1], sky[2]);
+        int fog = painted ? HAZE[s.level] : skyColor;          // the far road fades into this
+        GLES20.glUniform3f(uSky, (fog >> 16 & 255) / 255f, (fog >> 8 & 255) / 255f, (fog & 255) / 255f);
         GLES20.glEnableVertexAttribArray(aPos);
         GLES20.glEnableVertexAttribArray(aNormal);
         Matrix.setLookAtM(camera, 0, s.x * 0.45f, 4.6f + s.lift * 0.5f, 7.2f, s.x * 0.6f, 1.4f + s.lift * 0.5f, -6f, 0, 1, 0);
         Matrix.multiplyMM(vp, 0, projection, 0, camera, 0);
 
         street(s);
+        if (painted) backdrop(s.level);
         for (int i = 0; i < s.count; i++)
             item((int) s.items[i * 3], (s.items[i * 3 + 1] - 1) * 2.1f, -s.items[i * 3 + 2], s);
         if (s.roof) box(0x2e9e5b, s.x, s.lift - 0.2f, -0.5f, 1.8f, 0.4f, 5f);
@@ -194,7 +203,17 @@ public class Renderer3D implements GLSurfaceView.Renderer {
         }
     }
 
+    private static boolean painted(Scene s) { return s.level < Texts.UZ_LEVELS && !s.contrast; }
+
+    /** The picture stands far away; the ground hides its lower edge. */
+    private void backdrop(int level) {
+        if (loadedBg != level) { load(5, "img/bg/bg" + (level + 1) + ".jpg"); loadedBg = level; }
+        float height = 34f;
+        sprite(5, 0, -6.5f, -55f, height, 1, 0);
+    }
+
     private void street(Scene s) {
+        if (painted(s)) { promenade(s); return; }
         boolean world = s.level >= Texts.UZ_LEVELS, high = s.contrast;
         box(high ? 0x000000 : 0x6aa84f, 0, -0.3f, -35, 60, 0.4f, 100);
         box(high ? 0x202020 : 0x55525e, 0, -0.1f, -35, 6.6f, 0.2f, 100);
@@ -233,25 +252,34 @@ public class Renderer3D implements GLSurfaceView.Renderer {
                 }
             }
         }
-        if (s.level == 8) {                                              // Registon portals
-            for (int k = -1; k <= 1; k++) {
-                float x = k * 9f, z = -44 - (k == 0 ? 6 : 0);
-                box(0xd9a066, x, 4, z, 6, 8, 2);
-                box(0x1565c0, x, 2.8f, z + 1.05f, 2.8f, 5.2f, 0.1f);
-                ball(0x1fb5c9, x, 8.6f, z, 3.4f, 3.4f, 2);
-                pole(0xe0b080, x - 3.6f, 5, z, 0.9f, 10);
-                pole(0xe0b080, x + 3.6f, 5, z, 0.9f, 10);
-            }
-        }
-        if (s.level == 9) {                                              // Tashkent TV tower
-            spike(0x90a4ae, 8, 4, -46, 6, 8);
-            pole(0xcfd8dc, 8, 12, -46, 0.9f, 18);
-            pole(0xffc400, 8, 14, -46, 2.6f, 1.2f);
-            pole(0xff5533, 8, 23, -46, 0.3f, 5);
-        }
         if (s.level == 15) spike(0x8d6e63, -6, 9, -48, 9, 18);           // Paris tower
         if (s.level == 12) box(0xb0bec5, 7, 11, -50, 2.2f, 22, 2.2f);    // Dubai skyscraper
         ball(night(s) ? 0xeeeeee : 0xfff176, -12, 17, -48, 3, 3, 3);    // sun or moon
+    }
+
+    /** Open paved street with trees and lamps, so the painted view stays visible. */
+    private void promenade(Scene s) {
+        boolean dark = night(s);
+        box(dark ? 0x243b2a : 0x79b356, 0, -0.3f, -28, 60, 0.4f, 70);
+        box(dark ? 0x4a4658 : 0xb7a48c, 0, -0.1f, -28, 6.6f, 0.2f, 70);
+        box(dark ? 0x6a6478 : 0xe3cfae, -4.1f, -0.02f, -28, 1.6f, 0.2f, 70);
+        box(dark ? 0x6a6478 : 0xe3cfae, 4.1f, -0.02f, -28, 1.6f, 0.2f, 70);
+        for (int k = -1; k <= 1; k += 2)
+            for (float z = 6 - (s.distance % 4); z > -50; z -= 4)
+                box(0xfff5e0, k * 1.05f, 0.02f, z, 0.12f, 0.02f, 1.8f);
+        int first = (int) Math.floor(s.distance / 8f);
+        for (int n = first - 1; n < first + 6; n++) {
+            float z = -(n * 8 - s.distance);
+            for (int side = -1; side <= 1; side += 2) {
+                if (Math.floorMod(n, 2) == 0) {
+                    pole(0x7b4a2a, side * 5.6f, 0.7f, z, 0.28f, 1.4f);
+                    ball(0x3f8f3a, side * 5.6f, 1.9f, z, 1.6f, 1.8f, 1.6f);
+                } else {
+                    pole(0x37474f, side * 5f, 1.4f, z, 0.12f, 2.8f);
+                    ball(0xfff59d, side * 5f, 2.9f, z, 0.4f, 0.4f, 0.4f);
+                }
+            }
+        }
     }
 
     private static boolean night(Scene s) { return s.level == 9 || s.level >= 17; }
